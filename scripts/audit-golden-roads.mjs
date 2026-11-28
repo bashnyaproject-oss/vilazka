@@ -25,6 +25,10 @@ const countries = read('road-countries.json');
 const itineraries = read('road-itineraries.json');
 const views = read('road-photos/road-views.json');
 const photos = read('road-photos/stops.json');
+const covers = read('road-photos/covers.json');
+const nearbyPhotos = read('nearby-road-photos.json');
+const designatedByways = new Set(['All-American Roads','National Scenic Byway']);
+const scenicRouteSource = /^https:\/\/(?:www\.)?nasjonaleturistveger\.no\//;
 const surfaces = {
  'drive-ru-dzhily-su': ['easy', 'https://kavkaz.travel/touristRoutes/47']
 };
@@ -63,7 +67,7 @@ const report = new Map();
 const csv = value => '"'+String(value??'').replaceAll('"','""')+'"';
 const columns = ['id','name','country','source','km','geometry_points','length_difference_pct','turn_degrees_per_km','stops','stops_with_photos','roadside_photos','surface','golden','missing'];
 let repeatedIds = 0;
-for (const [id,name,,,url,km,line] of roads) {
+for (const [id,name,,publisher,url,km,line] of roads) {
  if(report.has(id)){repeatedIds++;continue}
  const validLine=Number.isFinite(km)&&km>0&&Array.isArray(line)&&line.length>=2&&line.every(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&Math.abs(p[0])<=180&&Math.abs(p[1])<=90);
  const {length,turnDensity}=validLine?curvature(line):{length:0,turnDensity:NaN};
@@ -86,7 +90,10 @@ for (const [id,name,,,url,km,line] of roads) {
  if(!viewCount)missing.push('roadside_photos');
  if(surface[0]==='unknown')missing.push('surface');
  const source=itineraries[id]?.source||url;
- if(eligible||(source&&validLine&&validLength&&withPhoto>=2&&withPhoto*2>=places.length))featured.push(id);
+ const hasRoadPhoto = [covers[id],nearbyPhotos[name.toLowerCase()]].some(photo=>photo?.[0]&&photo?.[1]&&photo?.[2]);
+ const designated = designatedByways.has(publisher)||scenicRouteSource.test(url);
+ const photographed = hasRoadPhoto||viewCount>0||withPhoto>0;
+ if(eligible||(source&&validLine&&(designated||hasRoadPhoto||(validLength&&photographed))))featured.push(id);
  report.set(id,{missing,detailed,eligible,cells:[id,name,countries[id],source,km,line?.length,
   validLine?Math.round((length/km-1)*1000)/10:null,detailed?Math.round(turnDensity):null,places.length,withPhoto,viewCount,surface[0],Number(eligible),missing.join('|')]});
  if(!eligible) continue;
