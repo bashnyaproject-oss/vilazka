@@ -164,13 +164,13 @@ async function loadWorldRoads(){
   async function photosFrom(file){
    try{const reply=await fetch('assets/'+file);return reply.ok?await reply.json():{}}catch{return {}}
   }
-  const [pictures,nearbyPictures,covers,itineraries,countries,russianRoads,europeRoads,oceaniaRoads]=await Promise.all([photosFrom('byway-photos.json'),photosFrom('nearby-road-photos.json'),photosFrom('road-photos/covers.json'),photosFrom('road-itineraries.json'),photosFrom('road-countries.json'),photosFrom('russia-scenic-roads.json'),photosFrom('europe-scenic-roads.json'),photosFrom('oceania-scenic-roads.json')]);
+  const [pictures,nearbyPictures,covers,itineraries,countries,russianRoads,europeRoads,oceaniaRoads,osmRoads]=await Promise.all([photosFrom('byway-photos.json'),photosFrom('nearby-road-photos.json'),photosFrom('road-photos/covers.json'),photosFrom('road-itineraries.json'),photosFrom('road-countries.json'),photosFrom('russia-scenic-roads.json'),photosFrom('europe-scenic-roads.json'),photosFrom('oceania-scenic-roads.json'),photosFrom('osm-scenic-roads.json')]);
   roadCountries=countries;
   for(const guide of guides){
    if(itineraries[guide.id])guide.itinerary=itineraries[guide.id];
   }
   galleryCovers=covers;
-  for(const [id,name,region,source,url,km,points,details] of rows.concat(Array.isArray(russianRoads)?russianRoads:[],Array.isArray(europeRoads)?europeRoads:[],Array.isArray(oceaniaRoads)?oceaniaRoads:[])){
+  for(const [id,name,region,source,url,km,points,details] of [rows,russianRoads,europeRoads,oceaniaRoads,osmRoads].filter(Array.isArray).flat()){
    const [x,y]=points[0],[ex,ey]=points.at(-1);
    if(details?.country)roadCountries[id]=details.country;
    const picture=pictures[name.toLowerCase()]||nearbyPictures[name.toLowerCase()];
