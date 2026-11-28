@@ -25,7 +25,9 @@ function entryInfo(code){
  return '<div class="entry-info"><b>'+visaLabels[visaKind(code)]+'</b> · '+regionNames.of(usablePassport(code))+' → '+(visaIndexes.has(code)?regionNames.of(code):'—')+'<br><small>Туризм · '+(ref?.[1]||'срез 17.02.2026')+' · <a target="_blank" rel="noopener" href="'+safe(link)+'">Источник ↗</a></small></div>';
 }
 function updateVisaMap(){
- const on=visaVisible();$('visaLayer').setAttribute('aria-pressed',String(on));$('visaLegend').hidden=!on;
+ const on=visaVisible();
+ document.querySelectorAll('#visaLayer,[data-proxy="visaLayer"]').forEach(button=>button.setAttribute('aria-pressed',String(on)));
+ $('visaLegend').hidden=!on;
  if(on){$('visaEditPassport').value=state.passport;$('visaPassport').textContent=[state.passport,state.passport2].filter(p=>visaIndexes.has(p)).map(p=>regionNames.of(p)).join(' / ');}
  if(!atlas||canvas||!atlas.getStyle()?.layers)return;
  const id='passport-entry';
