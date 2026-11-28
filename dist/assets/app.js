@@ -533,6 +533,7 @@ function pickTransport(button){
  if(building)leaveTrip();
  if(mode==='train'&&button.dataset.mode!=='train')hideRailTrips();
  mode=button.dataset.mode;document.body.dataset.transport=mode;
+ setScenicLayer(mode==='car');
  if(mode==='all'){$('popRange').value='0';$('popRange').style.setProperty('--fill','0%');$('popValue').textContent='0 / 10';$('popCount').textContent='';$('popRange').setAttribute('aria-valuetext','Все места');}
  $('modes').querySelectorAll('button').forEach(el=>{el.classList.toggle('selected',el===button);el.setAttribute('aria-pressed',String(el===button))});
  if(stayInLoop){applyTransportLayer();return}
@@ -541,8 +542,8 @@ function pickTransport(button){
  if(mode==='train'){if(scenicLayer)setScenicLayer(false);showRailTrips()}
 }
 
-let scenicLayer=false,scenicRoads=null,scenicRoadsRequest;
-const scenicToggle=$('scenicLayer'),placesToggle=$('placesLayer');
+let scenicLayer=false,goldenOnly=false,scenicRoads=null,scenicRoadsRequest;
+const scenicToggle=$('scenicLayer'),roadsToggle=$('roadsLayer');
 function loadScenicRoads(){
  if(scenicRoadsRequest)return scenicRoadsRequest;
  const load=(file,fallback)=>fetch('assets/'+file).then(r=>{
@@ -600,20 +601,9 @@ function openScenicRoad(road,fromCatalog=false){
  }else loopFrame();
 }
 async function setScenicLayer(enabled){
- const changed=scenicLayer!==enabled;
  scenicLayer=enabled;
- scenicToggle.setAttribute('aria-pressed',String(enabled));
- placesToggle.setAttribute('aria-pressed',String(!enabled));
- if(changed&&enabled){
-  if(mode==='train')hideRailTrips();
-  if(loopView.open)closeLoops();
-  if(building)leaveTrip();
-  if(picking)finishPick();
-  if(destinationPicking){destinationPicking=false;map.classList.remove('choosing-destination');$('pickTip').hidden=true}
-  active=null;closeLandmark();setDrawer(false);$('nearby').hidden=true;$('detail').hidden=true;$('portal').hidden=true;clearRoute();
- }else if(changed&&loopView.open&&loopView.cards[loopView.index]?.scenicMap)closeLoops();
- if(changed){render();paintRoute()}
- if(!scenicLayer)return;
+ $('roadLayers').hidden=!enabled;
+ if(!enabled)return;
  try{
   await loadScenicRoads();
   if(scenicLayer)renderPins();
@@ -622,8 +612,15 @@ async function setScenicLayer(enabled){
  }
  catch{if(scenicLayer)$('zoomHint').textContent='Дороги не загрузились. Нажми «Лучшие дороги», чтобы повторить.'}
 }
-scenicToggle.onclick=()=>setScenicLayer(true);
-placesToggle.onclick=()=>setScenicLayer(false);
+function selectRoadLayer(onlyGolden){
+ goldenOnly=onlyGolden;
+ scenicToggle.setAttribute('aria-pressed',String(onlyGolden));
+ roadsToggle.setAttribute('aria-pressed',String(!onlyGolden));
+ renderPins();
+ setScenicLayer(mode==='car');
+}
+scenicToggle.onclick=()=>selectRoadLayer(true);
+roadsToggle.onclick=()=>selectRoadLayer(false);
 function scenicRoadPins(at){
  const cells=new Map();
  for(const [i,road] of (scenicRoads||[]).entries()){
@@ -632,6 +629,7 @@ function scenicRoadPins(at){
   const {x,y}=atlas.project([lon,lat]);
   if(x<-24||x>map.clientWidth+24||y<-24||y>map.clientHeight+24)continue;
   const key=Math.floor(x/26)+':'+Math.floor(y/26),golden=isGoldenRoad(road);
+  if(goldenOnly&&!golden)continue;
   const prior=cells.get(key);
   if(prior&&(!golden||prior.golden))continue;
   const style=golden?'':' style="background:#ab91ea;border-color:#dbcaff"';
@@ -669,7 +667,7 @@ function renderPins(){
  }
  if(scenicLayer){
   $('nearby').hidden=true;
-  $('zoomHint').textContent=scenicRoads&&verifiedRoadPhotos&&Object.keys(goldenViews).length?'Лучшие дороги · нажми на точку':'Загружаем лучшие дороги…';
+  $('zoomHint').textContent=scenicRoads?(goldenOnly?'Лучшие дороги':'Дороги')+' · нажми на точку':'Загружаем дороги…';
   pinLayer.innerHTML=locationPin+scenicRoadPins(at);positionPins();return;
  }
  const groups=[],minorDots=[];
