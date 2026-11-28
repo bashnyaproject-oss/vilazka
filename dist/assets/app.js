@@ -542,7 +542,7 @@ function pickTransport(button){
  if(mode==='train'){if(scenicLayer)setScenicLayer(false);showRailTrips()}
 }
 
-let scenicLayer=false,goldenOnly=false,scenicRoads=null,scenicRoadsRequest;
+let scenicLayer=false,featuredOnly=false,scenicRoads=null,scenicRoadsRequest;
 const scenicToggle=$('scenicLayer'),roadsToggle=$('roadsLayer');
 function loadScenicRoads(){
  if(scenicRoadsRequest)return scenicRoadsRequest;
@@ -576,7 +576,7 @@ function loadGoldenViews(){
 }
 function isGoldenRoad(road){
  const photos=verifiedRoadPhotos?.[road.id];
- return !!(goldenRoadAudit[road.id]?.eligible&&goldenViews[road.id]?.some(view=>Number.isFinite(view[4])&&view[4]<=500)&&photos&&road.places.every(([name])=>Object.hasOwn(photos,name)&&photos[name]?.[0]));
+ return !!(goldenRoadAudit[road.id]?.eligible&&goldenViews[road.id]?.some(view=>Number.isFinite(view[4])&&view[4]<=500)&&photos&&road.places.every(([name])=>name==='Начало участка'||name==='Конец участка'||(Object.hasOwn(photos,name)&&photos[name]?.[0])));
 }
 function openScenicRoad(road,fromCatalog=false){
  const [km,minutes,line]=road.geometry;
@@ -612,10 +612,10 @@ async function setScenicLayer(enabled){
  }
  catch{if(scenicLayer)$('zoomHint').textContent='Дороги не загрузились. Нажми «Лучшие дороги», чтобы повторить.'}
 }
-function selectRoadLayer(onlyGolden){
- goldenOnly=onlyGolden;
- scenicToggle.setAttribute('aria-pressed',String(onlyGolden));
- roadsToggle.setAttribute('aria-pressed',String(!onlyGolden));
+function selectRoadLayer(onlyFeatured){
+ featuredOnly=onlyFeatured;
+ scenicToggle.setAttribute('aria-pressed',String(onlyFeatured));
+ roadsToggle.setAttribute('aria-pressed',String(!onlyFeatured));
  renderPins();
  setScenicLayer(mode==='car');
 }
@@ -629,7 +629,7 @@ function scenicRoadPins(at){
   const {x,y}=atlas.project([lon,lat]);
   if(x<-24||x>map.clientWidth+24||y<-24||y>map.clientHeight+24)continue;
   const key=Math.floor(x/26)+':'+Math.floor(y/26),golden=isGoldenRoad(road);
-  if(goldenOnly&&!golden)continue;
+  if(featuredOnly&&!golden&&!featuredRoadIds.has(road.id))continue;
   const prior=cells.get(key);
   if(prior&&(!golden||prior.golden))continue;
   const style=golden?'':' style="background:#ab91ea;border-color:#dbcaff"';
@@ -667,7 +667,7 @@ function renderPins(){
  }
  if(scenicLayer){
   $('nearby').hidden=true;
-  $('zoomHint').textContent=scenicRoads?(goldenOnly?'Лучшие дороги':'Дороги')+' · нажми на точку':'Загружаем дороги…';
+  $('zoomHint').textContent=scenicRoads?(featuredOnly?'Лучшие дороги':'Дороги')+' · нажми на точку':'Загружаем дороги…';
   pinLayer.innerHTML=locationPin+scenicRoadPins(at);positionPins();return;
  }
  const groups=[],minorDots=[];

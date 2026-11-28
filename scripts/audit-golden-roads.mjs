@@ -58,6 +58,7 @@ function curvature(points) {
 }
 const score = (values,weights) => Math.round(values.reduce((sum,value,i)=>sum+value*weights[i],0));
 const audit = {};
+const featured = [];
 const report = new Map();
 const csv = value => '"'+String(value??'').replaceAll('"','""')+'"';
 const columns = ['id','name','country','source','km','geometry_points','length_difference_pct','turn_degrees_per_km','stops','stops_with_photos','roadside_photos','surface','golden','missing'];
@@ -85,6 +86,7 @@ for (const [id,name,,,url,km,line] of roads) {
  if(!viewCount)missing.push('roadside_photos');
  if(surface[0]==='unknown')missing.push('surface');
  const source=itineraries[id]?.source||url;
+ if(eligible||(source&&validLine&&validLength&&withPhoto>=2&&withPhoto*2>=places.length))featured.push(id);
  report.set(id,{missing,detailed,eligible,cells:[id,name,countries[id],source,km,line?.length,
   validLine?Math.round((length/km-1)*1000)/10:null,detailed?Math.round(turnDensity):null,places.length,withPhoto,viewCount,surface[0],Number(eligible),missing.join('|')]});
  if(!eligible) continue;
@@ -97,7 +99,7 @@ for (const [id,name,,,url,km,line] of roads) {
  audit[id]={name,eligible,km,points:line.length,turnDensity:Math.round(turnDensity),viewCount,withPhoto,stops:places.length,surface:surface[0],surfaceSource:surface[1],source:itineraries[id]?.source||url,
   scores:{balanced:score(inputs,[50,35,10,5]),scenic:score(inputs,[70,15,10,5]),twisty:score(inputs,[20,65,10,5])}};
 }
-fs.writeFileSync(new URL('golden-road-audit.js',assets),'const goldenRoadAudit = '+JSON.stringify(audit,null,2)+';\n');
+fs.writeFileSync(new URL('golden-road-audit.js',assets),'const goldenRoadAudit = '+JSON.stringify(audit,null,2)+';\nconst featuredRoadIds = new Set('+JSON.stringify(featured)+');\n');
 const records=[...report.values()];
 fs.writeFileSync(new URL('../research/scenic-road-quality-audit.csv',import.meta.url),[columns,...records.map(r=>r.cells)].map(row=>row.map(csv).join(',')).join('\n')+'\n');
 const missingCounts={};
