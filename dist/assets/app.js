@@ -614,20 +614,31 @@ async function setScenicLayer(enabled){
  }else if(changed&&loopView.open&&loopView.cards[loopView.index]?.scenicMap)closeLoops();
  if(changed){render();paintRoute()}
  if(!scenicLayer)return;
- try{const [,,photos]=await Promise.all([loadScenicRoads(),loadGoldenViews(),loadVerifiedRoadPhotos()]);if(!photos)throw Error('road photos');if(scenicLayer)renderPins()}
+ try{
+  await loadScenicRoads();
+  if(scenicLayer)renderPins();
+  await Promise.allSettled([loadGoldenViews(),loadVerifiedRoadPhotos()]);
+  if(scenicLayer)renderPins();
+ }
  catch{if(scenicLayer)$('zoomHint').textContent='Дороги не загрузились. Нажми «Лучшие дороги», чтобы повторить.'}
 }
 scenicToggle.onclick=()=>setScenicLayer(true);
 placesToggle.onclick=()=>setScenicLayer(false);
 function scenicRoadPins(at){
- return (scenicRoads||[]).map((road,i)=>{
-  if(!isGoldenRoad(road))return '';
+ const cells=new Map();
+ for(const [i,road] of (scenicRoads||[]).entries()){
   const {name,geometry}=road;
   const line=geometry[2],[lon,lat]=line[Math.floor(line.length/2)];
   const {x,y}=atlas.project([lon,lat]);
-  if(x<-24||x>map.clientWidth+24||y<-24||y>map.clientHeight+24)return '';
-  return '<button type="button" class="scenic-road-dot" data-scenic-road="'+i+'" title="'+safe(name)+'" aria-label="'+safe(name)+'"'+at(lat,lon)+'></button>';
- }).join('');
+  if(x<-24||x>map.clientWidth+24||y<-24||y>map.clientHeight+24)continue;
+  const key=Math.floor(x/26)+':'+Math.floor(y/26),golden=isGoldenRoad(road);
+  const prior=cells.get(key);
+  if(prior&&(!golden||prior.golden))continue;
+  const style=golden?'':' style="background:#ab91ea;border-color:#dbcaff"';
+  const title=safe(name);
+  cells.set(key,{golden,html:'<button type="button" class="scenic-road-dot" data-scenic-road="'+i+'" title="'+title+'" aria-label="'+title+'"'+style+at(lat,lon)+'></button>'});
+ }
+ return [...cells.values()].map(pin=>pin.html).join('');
 }
 
 let pinAnchor=null;
@@ -875,7 +886,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  const k=b.dataset;
  if(k.railPoint!==undefined){$('rail-point-'+k.railPoint)?.scrollIntoView({block:'nearest'});return}
- if(k.scenicRoad!==undefined&&scenicLayer){const road=scenicRoads?.[Number(k.scenicRoad)];if(road&&isGoldenRoad(road))openScenicRoad(road,true);return}
+ if(k.scenicRoad!==undefined&&scenicLayer){const road=scenicRoads?.[Number(k.scenicRoad)];if(road)openScenicRoad(road,true);return}
  if(k.ticketRoutes!==undefined&&ticketTarget){launchLoops(ticketTarget);return}
  if(k.routeStop!==undefined){const stop=loopView.cards[loopView.index]?.stops[Number(k.routeStop)];if(stop){loopView.details=true;drawLoopCard();$('loopDeck').querySelectorAll('.loop-detail li')[Number(k.routeStop)]?.scrollIntoView({block:'nearest'});}return}
  if(b.closest('#seasonList')){if(loopView.open)closeLoops();if(building)leaveTrip();$('seasonMenu').hidden=true;$('recommend').setAttribute('aria-expanded','false')}
