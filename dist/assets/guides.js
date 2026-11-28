@@ -154,7 +154,7 @@ function roadPreview(g){
 let roadCountries={};
 const countryNames=new Intl.DisplayNames(document.documentElement.lang||'ru',{type:'region'});
 const countryFilter=byId('roadCountry');
-let roadOrigin,visibleCount=48,lastFilter='',photosOnly=true;
+let roadOrigin,visibleCount=48,lastFilter='',photosOnly=false;
 const scenicPage=document.documentElement.hasAttribute('data-scenic');
 async function loadWorldRoads(){
  try{
@@ -164,17 +164,18 @@ async function loadWorldRoads(){
   async function photosFrom(file){
    try{const reply=await fetch('assets/'+file);return reply.ok?await reply.json():{}}catch{return {}}
   }
-  const [pictures,nearbyPictures,covers,itineraries,countries,russianRoads,europeRoads]=await Promise.all([photosFrom('byway-photos.json'),photosFrom('nearby-road-photos.json'),photosFrom('road-photos/covers.json'),photosFrom('road-itineraries.json'),photosFrom('road-countries.json'),photosFrom('russia-scenic-roads.json'),photosFrom('europe-scenic-roads.json')]);
+  const [pictures,nearbyPictures,covers,itineraries,countries,russianRoads,europeRoads,oceaniaRoads,osmRoads,tourismRoads,cisRoads]=await Promise.all([photosFrom('byway-photos.json'),photosFrom('nearby-road-photos.json'),photosFrom('road-photos/covers.json'),photosFrom('road-itineraries.json'),photosFrom('road-countries.json'),photosFrom('russia-scenic-roads.json'),photosFrom('europe-scenic-roads.json'),photosFrom('oceania-scenic-roads.json'),photosFrom('osm-scenic-roads.json'),photosFrom('tourism-scenic-roads.json'),photosFrom('cis-scenic-roads.json')]);
   roadCountries=countries;
   for(const guide of guides){
    if(itineraries[guide.id])guide.itinerary=itineraries[guide.id];
   }
   galleryCovers=covers;
-  for(const [id,name,region,source,url,km,points] of rows.concat(Array.isArray(russianRoads)?russianRoads:[],Array.isArray(europeRoads)?europeRoads:[])){
+  for(const [id,name,region,source,url,km,points,details] of [rows,russianRoads,europeRoads,oceaniaRoads,tourismRoads,cisRoads,osmRoads].filter(Array.isArray).flat()){
    const [x,y]=points[0],[ex,ey]=points.at(-1);
+   if(details?.country)roadCountries[id]=details.country;
    const picture=pictures[name.toLowerCase()]||nearbyPictures[name.toLowerCase()];
    const pictureCaption=picture?.[2]?['Фото рядом с дорогой · '+picture[4]+' м от линии',picture[3],picture[2]].filter(Boolean).join(' · '):'';
-   guides.push({id,name,region,source,url,itinerary:itineraries[id],pic:picture?.[0],pictureSource:picture?.[1],pictureCaption,overview:region,why:'Линия показывает участок из указанного картографического источника.',places:[['Начало участка',y,x],['Конец участка',ey,ex]],geometry:[km,null,points]});
+   guides.push({id,name,region,source,url,itinerary:itineraries[id],pic:picture?.[0],pictureSource:picture?.[1],pictureCaption,overview:region,why:details?.why||'Линия показывает участок из указанного картографического источника.',places:details?.places||[['Начало участка',y,x],['Конец участка',ey,ex]],geometry:[km,null,points]});
   }
   if(countryFilter){
    const countriesInCatalog=new Set(guides.filter(savedRoad).map(g=>roadCountries[g.id]).filter(Boolean));
