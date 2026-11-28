@@ -7,6 +7,7 @@
 По окрестным городам|Nearby towns
 Туда и обратно|Out and back
 Визы|Visas
+Показывать визы на карте|Show visas on the map
 Условия въезда|Entry rules
 Куда едешь?|Destination
 Выбери страну|Select a country

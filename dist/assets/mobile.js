@@ -39,7 +39,7 @@
   if(picking)finishPick();active=null;viewingSaved=false;closeLandmark();setDrawer(false);
   $('detail').hidden=true;$('portal').hidden=true;render();clearRoute();sync();
  }
- function roadMode(){return loopView.open||building||pickStage||pickStop}
+ function roadMode(){return mode==='car'||loopView.open||building||pickStage||pickStop}
  function sync(){
   if(!size.matches)return;
   const roads=roadMode();document.body.classList.toggle('phone-roads',roads);
@@ -168,10 +168,8 @@
   if(size.matches){$('phoneControls').append(modes,seasons);results.before(originTools,locationCaption);sync();schedule()}
   else{movable.forEach((el,i)=>anchors[i].after(el));menu(false);closeSearch();document.body.classList.remove('phone-roads')}
  }
- $('phoneMap').onclick=()=>{closeSearch();menu(false);resetMap();lastCamera='';schedule()};
- $('phoneRoads').onclick=()=>{menu(false);closeSearch();if(!loopView.open){
-  launchLoops();
- }sync()};
+ $('phoneMap').onclick=()=>{closeSearch();menu(false);if(mode==='car')modes.querySelector('[data-mode="all"]').click();else resetMap();lastCamera='';schedule()};
+ $('phoneRoads').onclick=()=>{menu(false);closeSearch();if(mode!=='car')modes.querySelector('[data-mode="car"]').click();sync()};
  $('mobileOptions').onclick=()=>menu(settings.hidden);
  $('mobileCancel').onclick=()=>{field.value='';closeSearch()};
  field.onfocus=search;field.oninput=search;field.onkeydown=e=>{if(e.key==='Escape')closeSearch();if(e.key==='Enter'&&shortlist[0])choose(shortlist[0][0])};

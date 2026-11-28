@@ -1,7 +1,7 @@
 'use strict';
 // Regional photos are matched by article title and geographic coordinates at build time.
 const popularity = {
-  get minimum(){ return Number(document.getElementById('popRange').value) },
+  get minimum(){ return document.body.dataset.transport==='car'?0:Number(document.getElementById('popRange').value) },
   score(key){ return placeMedia[key]?.[0] || 0 },
   allows(key){ return this.score(key)>=this.minimum }
 };

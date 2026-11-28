@@ -527,18 +527,28 @@ function fitTransport(){
 }
 function pickTransport(button){
  const destination=ticketTarget||(active?{name:active.name,lat:active.lat,lon:active.lon,airport:active.airport}:null);
+ const enteringCar=mode!=='car'&&button.dataset.mode==='car';
  const stayInLoop=loopView.open&&button.dataset.mode==='car';
  const leavingRoad=loopView.open||building||highlightRoads();
  if(loopView.open&&!stayInLoop)closeLoops();
  if(building)leaveTrip();
  if(mode==='train'&&button.dataset.mode!=='train')hideRailTrips();
  mode=button.dataset.mode;document.body.dataset.transport=mode;
+ const popFilter=$('popFilter');
+ popFilter.hidden=mode==='car';
+ if(popFilter.hidden)popFilter.open=false;
  setScenicLayer(mode==='car');
  if(mode==='all'){$('popRange').value='0';$('popRange').style.setProperty('--fill','0%');$('popValue').textContent='0 / 10';$('popCount').textContent='';$('popRange').setAttribute('aria-valuetext','Все места');}
  $('modes').querySelectorAll('button').forEach(el=>{el.classList.toggle('selected',el===button);el.setAttribute('aria-pressed',String(el===button))});
  if(stayInLoop){applyTransportLayer();return}
  active=null;airportSelection=null;storyId=-1;viewingSaved=false;
- closeLandmark();setDrawer(false);$('portal').hidden=true;render();applyTransportLayer();if(destination&&ticketMode())showTicketDestination(destination);else if(mode!=='all'||!leavingRoad)fitTransport();
+ closeLandmark();setDrawer(false);$('portal').hidden=true;render();applyTransportLayer();
+ if(enteringCar){
+  const center=atlas?.getCenter();
+  const overviewZoom=matchMedia('(max-width: 760px)').matches?3:3.5;
+  if(center&&atlas.getZoom()>overviewZoom)flyTo([center.lat,center.lng],overviewZoom);
+ }else if(destination&&ticketMode())showTicketDestination(destination);
+ else if(mode!=='all'||!leavingRoad)fitTransport();
  if(mode==='train'){if(scenicLayer)setScenicLayer(false);showRailTrips()}
 }
 
@@ -845,10 +855,12 @@ function limitChips(name,title,values,unit){
 const profileNameKey='vilazka.profileName';
 function storedProfileName(){try{return localStorage.getItem(profileNameKey)||''}catch{return ''}}
 function showProfile(){
- $('dialog').innerHTML='<form class="panel profile-settings" id="profileForm"><button type="button" class="close" data-dialog-close aria-label="Закрыть">×</button><div class="profile-banner"><h2>Профиль</h2><label>Имя<input name="displayName" autocomplete="name" maxlength="80" value="'+safe(storedProfileName())+'" placeholder="Как тебя зовут?"></label><label>Почта<input name="profileEmail" type="email" autocomplete="email" maxlength="254" value="'+safe(localProfile())+'" placeholder="you@example.com"></label><small>Этот профиль хранится на устройстве.</small></div><h3>Настройки поездок</h3><p id="profileSaveStatus" role="status"></p><label>СТРАНА ПАСПОРТА<select name="passport"><option value="">Не указан</option>'+entryOptions()+'</select></label><details id="secondPassport" '+(state.passport2?'open':'')+'><summary>Второй паспорт</summary><label>Страна второго паспорта<select name="passport2"><option value="">Не указан</option>'+entryOptions()+'</select></label></details><label>ЧТО ХОЧЕТСЯ УВИДЕТЬ<select name="taste"><option>Природа</option><option>Роад-трип</option><option>Город</option></select></label>'+limitChips('drive','Время за рулём в день',['2','3','4','5','6','8'],'ч')+limitChips('driveKm','Расстояние в день',['','100','200','300','500','700'],'км')+'<button class="action">Сохранить профиль</button></form>';
+ const visaLayerChecked=state.visaLayer??flying();
+ $('dialog').innerHTML='<form class="panel profile-settings" id="profileForm"><button type="button" class="close" data-dialog-close aria-label="Закрыть">×</button><div class="profile-banner"><h2>Профиль</h2><label>Имя<input name="displayName" autocomplete="name" maxlength="80" value="'+safe(storedProfileName())+'" placeholder="Как тебя зовут?"></label><label>Почта<input name="profileEmail" type="email" autocomplete="email" maxlength="254" value="'+safe(localProfile())+'" placeholder="you@example.com"></label><small>Этот профиль хранится на устройстве.</small></div><p id="profileSaveStatus" role="status"></p><h3>Визы</h3><label>СТРАНА ПАСПОРТА<select name="passport"><option value="">Не указан</option>'+entryOptions()+'</select></label><details id="secondPassport" '+(state.passport2?'open':'')+'><summary>Второй паспорт</summary><label>Страна второго паспорта<select name="passport2"><option value="">Не указан</option>'+entryOptions()+'</select></label></details><label class="profile-visa-toggle"><input type="checkbox" name="visaLayer"> Показывать визы на карте</label><h3>Настройки поездок</h3><label>ЧТО ХОЧЕТСЯ УВИДЕТЬ<select name="taste"><option>Природа</option><option>Роад-трип</option><option>Город</option></select></label>'+limitChips('drive','Время за рулём в день',['2','3','4','5','6','8'],'ч')+limitChips('driveKm','Расстояние в день',['','100','200','300','500','700'],'км')+'<button class="action">Сохранить профиль</button></form>';
  const form=$('profileForm');
  for(const key of ['passport','passport2','taste','drive','driveKm'])form.elements[key].value=state[key]||'';
  if(!visaIndexes.has(state.passport))form.elements.passport.value='';
+ form.elements.visaLayer.checked=visaLayerChecked;
  form.onchange=()=>form.elements.passport2.setCustomValidity('');
  form.onsubmit=e=>{e.preventDefault();
  if(form.elements.passport2.value&&(!form.elements.passport.value||form.elements.passport.value===form.elements.passport2.value)){form.elements.passport2.setCustomValidity('Укажи два разных паспорта');form.elements.passport2.reportValidity();return}
@@ -857,7 +869,11 @@ function showProfile(){
   localStorage.setItem(localProfileKey,form.elements.profileEmail.value.trim().toLowerCase());
  }catch{$('profileSaveStatus').textContent='Не удалось сохранить профиль на этом устройстве.';return}
  for(const key of ['passport','passport2','taste','drive','driveKm'])state[key]=form.elements[key].value;
- if(visaRequested&&state.passport){state.visaLayer=true;$('visaLegend').open=true}visaRequested=false;persist();$('dialog').close();$('visaResult').innerHTML=$('visaCountry').value?entryInfo($('visaCountry').value):'';updateVisaMap();canvas?.draw();if(loopView.open)drawLoopCard();else render()};
+ const showVisas=visaRequested||(!visaLayerChecked&&form.elements.visaLayer.checked);
+ if(form.elements.visaLayer.checked!==visaLayerChecked)state.visaLayer=form.elements.visaLayer.checked;
+ if(visaRequested&&state.passport)state.visaLayer=true;
+ if(showVisas&&visaVisible())$('visaLegend').open=true;
+ visaRequested=false;persist();$('dialog').close();$('visaResult').innerHTML=$('visaCountry').value?entryInfo($('visaCountry').value):'';updateVisaMap();canvas?.draw();if(loopView.open)drawLoopCard();else render()};
  if(!$('dialog').open)$('dialog').showModal();
 }
 function compare(){
