@@ -550,14 +550,14 @@ function loadScenicRoads(){
   if(!r.ok)throw Error(file);
   return r.json();
  }).catch(error=>{if(fallback===undefined)throw error;return fallback});
- scenicRoadsRequest=Promise.all([load('world-scenic-roads.json'),load('russia-scenic-roads.json',[]),load('europe-scenic-roads.json',[]),load('oceania-scenic-roads.json',[]),load('osm-scenic-roads.json',[]),load('road-itineraries.json',{}),load('road-countries.json',{})])
-  .then(([world,russia,europe,oceania,osm,itineraries,countries])=>{
+ scenicRoadsRequest=Promise.all([load('world-scenic-roads.json'),load('russia-scenic-roads.json',[]),load('europe-scenic-roads.json',[]),load('oceania-scenic-roads.json',[]),load('osm-scenic-roads.json',[]),load('tourism-scenic-roads.json',[]),load('road-itineraries.json',{}),load('road-countries.json',{})])
+  .then(([world,russia,europe,oceania,osm,tourism,itineraries,countries])=>{
    const curated=publishedDrives.flatMap((g,i)=>{
     const key=g.places.map(([,lat,lon])=>lon.toFixed(5)+','+lat.toFixed(5)).join(';');
     const geometry=roadGeometry[key],id='route-'+i;
     return geometry?[{id,name:g.name,geometry,places:itineraries[id]?.places||g.places}]:[];
    });
-   const imported=[...russia,...europe,...oceania,...world,...osm].map(([id,name,,,,km,line,details])=>{
+   const imported=[...russia,...europe,...oceania,...tourism,...world,...osm].map(([id,name,,,,km,line,details])=>{
     const [x,y]=line[0],[ex,ey]=line.at(-1);
     return {id,name,geometry:[km,null,line],country:details?.country,places:itineraries[id]?.places||details?.places||[['Начало участка',y,x],['Конец участка',ey,ex]]};
    });
